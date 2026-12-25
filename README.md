@@ -20,6 +20,10 @@ My Arch Linux setup with Hyprland, on a Dell XPS 15 9530.
 
 ![Water](screenshots/water.webp)
 
+`D` closes all windows of the selected workspace. In the water, a fish takes care of that.
+
+![Fish](screenshots/fish.webp)
+
 ## Island
 
 The black island in the bar shows the workspaces as dots. It grows for a moment when the next song starts, and a click or `SUPER + E` folds out a media player.
