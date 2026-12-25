@@ -1,0 +1,196 @@
+@import "cover.css";
+@import "progress.css";
+
+* {
+    font-family: "Adwaita Sans", "Symbols Nerd Font";
+    font-size: 12px;
+    font-weight: 500;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: transparent;
+    color: #ffffff;
+}
+
+#window label {
+    font-weight: 700;
+    margin-left: 16px;
+}
+
+/* island with the workspace dots */
+.island .modules-center {
+    background: #000000;
+    padding: 0 60px;
+    border-radius: 0 0 10px 10px;
+}
+
+#workspaces button {
+    min-width: 6px;
+    min-height: 6px;
+    padding: 9px 4px;
+    border-radius: 7px / 12px;
+    background-color: rgba(255, 255, 255, 0.35);
+    background-clip: content-box;
+    transition: min-width 0.2s ease-out, background-color 0.2s ease-out;
+}
+
+#workspaces button label {
+    font-size: 1px;
+}
+
+#workspaces button.active,
+#workspaces button.visible {
+    min-width: 18px;
+    background-color: #ffffff;
+}
+
+/* media player: the island grows into the card, then the content fades in */
+#player {
+    border-radius: 0 0 20px 20px;
+    transition: background-color 0.05s linear 0.2s;
+}
+
+#player.expanded {
+    background-color: #000000;
+    transition: none;
+}
+
+#mpris.island {
+    min-width: 190px;
+    min-height: 24px;
+}
+
+#card {
+    opacity: 0;
+}
+
+#player.expanded #card {
+    opacity: 1;
+    animation: appear 0.2s ease-out 0.15s backwards;
+}
+
+@keyframes appear {
+    from { opacity: 0; }
+}
+
+/* the outer margins hold the card at the width of the closed island */
+#mpris.cover {
+    margin: 6px 14px 16px -39px;
+    min-width: 64px;
+    min-height: 64px;
+    font-size: 26px;
+    color: #98989d;
+    background: #2a2a2c center / cover no-repeat;
+    border-radius: 8px;
+    transition: margin 0.25s ease-out;
+}
+
+#player.expanded #mpris.cover {
+    margin-left: 16px;
+}
+
+#mpris.title,
+#mpris.artist {
+    min-width: 190px;
+    margin-right: -39px;
+    transition: margin 0.25s ease-out;
+}
+
+#player.expanded #mpris.title,
+#player.expanded #mpris.artist {
+    margin-right: 16px;
+}
+
+#mpris.title {
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#mpris.artist {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+#custom-progress {
+    min-width: 190px;
+    min-height: 3px;
+    margin: 5px -39px 1px 0;
+    border-radius: 2px;
+    font-size: 1px;
+    color: transparent;
+    background: #48484a linear-gradient(#ffffff, #ffffff) no-repeat;
+    background-size: 0% 100%;
+    transition: margin 0.25s ease-out, background-size 0.3s ease-out;
+}
+
+#player.expanded #custom-progress {
+    margin-right: 16px;
+}
+
+#mpris.previous,
+#mpris.toggle,
+#mpris.next {
+    padding: 2px 11px 0 11px;
+    font-size: 20px;
+}
+
+#mpris.previous {
+    padding-left: 0;
+}
+
+#tray,
+#backlight,
+#pulseaudio,
+#bluetooth,
+#battery,
+#network,
+#clock {
+    padding: 0 7px;
+}
+
+#pulseaudio,
+#network {
+    font-size: 12.5px;
+}
+
+#clock {
+    margin-right: 8px;
+}
+
+menu,
+tooltip {
+    background: #2a2a2c;
+    border: 1px solid #48484a;
+    border-radius: 8px;
+    color: #ffffff;
+}
+
+/* menus open at the pointer, the transparent top border drops them below the bar */
+menu {
+    padding: 19px 5px 5px 5px;
+    border: none;
+    border-top: 14px solid transparent;
+    border-radius: 8px 8px 8px 8px / 22px 22px 8px 8px;
+    background-clip: padding-box;
+    box-shadow: inset 0 0 0 1px #48484a;
+}
+
+menu menuitem {
+    padding: 4px 30px 4px 11px;
+    border-radius: 5px;
+}
+
+menu menuitem:hover {
+    background: #0a5fd9;
+}
+
+menu separator {
+    background: #48484a;
+    min-height: 1px;
+    margin: 5px 11px;
+}

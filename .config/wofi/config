@@ -1,0 +1,16 @@
+show=drun
+prompt=Suche
+location=center
+width=722
+height=463
+allow_images=true
+image_size=30
+no_actions=true
+insensitive=true
+matching=multi-contains
+hide_scroll=true
+close_on_focus_loss=true
+single_click=true
+gtk_dark=true
+term=kitty
+filter_rate=40

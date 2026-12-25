@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <object class="GtkMenu" id="menu">
+    <property name="reserve-toggle-size">False</property>
+    <child>
+      <object class="GtkMenuItem" id="on">
+        <property name="label">WLAN einschalten</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="off">
+        <property name="label">WLAN ausschalten</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkSeparatorMenuItem" id="sep1"/>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="networks">
+        <property name="label">Netzwerk auswählen …</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="settings">
+        <property name="label">Netzwerkeinstellungen …</property>
+      </object>
+    </child>
+  </object>
+</interface>

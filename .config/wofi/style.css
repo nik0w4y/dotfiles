@@ -1,0 +1,64 @@
+* {
+    font-family: "Adwaita Sans";
+    outline: none;
+    text-shadow: none;
+}
+
+window {
+    background: transparent;
+}
+
+/* The window is bigger than what you see, to leave room for the shadow. 24px more
+   below than above, because wofi centres itself under the bar, not on the screen.
+   The input reaches down behind the list and draws the background for both. */
+#input {
+    margin: 26px 40px -330px 40px;
+    padding: 13px 16px 342px 16px;
+    min-height: 30px;
+    font-size: 22px;
+    color: #ffffff;
+    caret-color: #ffffff;
+    background: #2a2a2c;
+    border: 1px solid #48484a;
+    border-radius: 12px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+
+#input image {
+    color: #98989d;
+    margin-right: 10px;
+}
+
+#input selection {
+    background: #0a5fd9;
+}
+
+#scroll {
+    margin: 0 41px 51px 41px;
+    border-top: 1px solid #3d3d40;
+}
+
+#inner-box {
+    margin: 6px;
+    background: transparent;
+}
+
+#entry {
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: transparent;
+}
+
+#entry:selected {
+    background: #0a5fd9;
+}
+
+#img {
+    min-width: 30px;
+}
+
+#text {
+    margin-left: 10px;
+    font-size: 14px;
+    color: #ffffff;
+}

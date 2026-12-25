@@ -1,0 +1,160 @@
+[{
+    "name": "bar",
+    "layer": "top",
+    "position": "top",
+    "height": 24,
+    "spacing": 0,
+    "reload_style_on_change": true,
+
+    "modules-left": ["hyprland/window"],
+    "modules-right": ["tray", "backlight", "pulseaudio", "battery", "clock"],
+
+    "hyprland/window": {
+        "format": "{class}",
+        "separate-outputs": true,
+        "tooltip": false,
+        "max-length": 40,
+        "rewrite": {
+            "(org\\.mozilla\\.)?firefox": "Firefox",
+            "nm-connection-editor": "Netzwerk"
+        }
+    },
+
+    "tray": { "icon-size": 13, "spacing": 10 },
+
+    "backlight": {
+        "format": "{icon_exp}",
+        "format-icons": ["<span alpha='50%'></span>", "<span alpha='75%'></span>", ""],
+        "tooltip-format": "Helligkeit: {percent_exp} %",
+        "smooth-scrolling-threshold": 1,
+        "on-scroll-up": "brightnessctl -e4 set 5%+",
+        "on-scroll-down": "brightnessctl -e4 -n960 set 5%-"
+    },
+
+    "pulseaudio": {
+        "format": "{icon}",
+        "format-muted": "",
+        "format-icons": { "default": ["", "", ""] },
+        "tooltip-format": "{desc}\n{volume} %",
+        "scroll-step": 2,
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+
+    "bluetooth": {
+        "format": "",
+        "format-disabled": "󰂲",
+        "format-off": "󰂲",
+        "format-no-controller": "",
+        "tooltip-format": "Bluetooth: Ein",
+        "tooltip-format-off": "Bluetooth: Aus",
+        "tooltip-format-disabled": "Bluetooth: Aus",
+        "tooltip-format-connected": "{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "menu": "on-click",
+        "menu-file": "$HOME/.config/waybar/menus/bluetooth.xml",
+        "menu-actions": {
+            "on": "bluetoothctl power on",
+            "off": "bluetoothctl power off",
+            "devices": "kitty bluetoothctl"
+        }
+    },
+
+    "battery": {
+        "bat": "BAT0",
+        "adapter": "AC",
+        "interval": 30,
+        "states": { "warning": 20, "critical": 10 },
+        "format": "<span size='92%'>{capacity} %</span>  {icon}",
+        "format-full": "<span size='92%'>{capacity} %</span>  {icon}",
+        "format-alt": "<span size='92%'>{time}</span>  {icon}",
+        "format-plugged": "<span size='92%'>{capacity} %</span>  {icon}<span size='70%' rise='1.5pt'> </span>",
+        "format-icons": {
+            "default": ["", "", "", "", ""],
+            "charging": ["<span size='70%' rise='1.5pt'> </span>", "<span size='70%' rise='1.5pt'> </span>", "<span size='70%' rise='1.5pt'> </span>", "<span size='70%' rise='1.5pt'> </span>", "<span size='70%' rise='1.5pt'> </span>"]
+        },
+        "format-time": "{H}:{m} h",
+        "tooltip": false
+    },
+
+    "network": {
+        "interval": 10,
+        "format-wifi": "",
+        "format-ethernet": "󰈀",
+        "format-linked": "󰈀",
+        "format-disconnected": "󰖪",
+        "format-disabled": "󰖪",
+        "tooltip-format-wifi": "{essid}\nSignal {signalStrength} %",
+        "tooltip-format-ethernet": "Ethernet\n{ipaddr}",
+        "tooltip-format-disconnected": "Nicht verbunden",
+        "tooltip-format-disabled": "WLAN: Aus",
+        "menu": "on-click",
+        "menu-file": "$HOME/.config/waybar/menus/wifi.xml",
+        "menu-actions": {
+            "on": "nmcli radio wifi on",
+            "off": "nmcli radio wifi off",
+            "networks": "kitty nmtui connect",
+            "settings": "nm-connection-editor"
+        }
+    },
+
+    "clock": {
+        "locale": "de_AT.UTF-8",
+        "format": "{:%H:%M}",
+        "format-alt": "{:L%a. %d. %b.  %H:%M}",
+        "tooltip": false
+    }
+},
+{
+    // The media player, a layer between the bar and the island. A click on the island
+    // folds it out. Without music everything in it is hidden and a click does nothing.
+    "name": "player",
+    "layer": "top",
+    "height": 24,
+    "exclusive": false,
+    "margin-top": -24,
+    "width": 300,
+    "modules-center": ["group/media"],
+
+    // only there so that the card slides down and not sideways
+    "group/media": { "orientation": "vertical", "modules": ["group/player"] },
+    "group/player": {
+        "orientation": "inherit",
+        "modules": ["mpris#island", "group/card"],
+        "drawer": { "click-to-reveal": true, "transition-duration": 250 }
+    },
+    "group/card": { "orientation": "horizontal", "modules": ["mpris#cover", "group/info"] },
+    "group/info": { "orientation": "vertical", "modules": ["mpris#title", "mpris#artist", "custom/progress", "group/controls"] },
+    "group/controls": { "orientation": "horizontal", "modules": ["mpris#previous", "mpris#toggle", "mpris#next"] },
+
+    "mpris#island": { "format": " ", "format-stopped": "", "tooltip": false, "on-click": "" },
+    "mpris#cover": {
+        "format": "󰎇",
+        "format-stopped": "",
+        "tooltip": false,
+        "on-click": "",
+        "on-update": "$HOME/.config/waybar/cover.sh"
+    },
+    "mpris#title": { "format": "{title}", "format-stopped": "", "max-length": 20, "align": 0, "tooltip": false, "on-click": "" },
+    "mpris#artist": { "format": "{artist}", "format-stopped": "", "max-length": 20, "align": 0, "tooltip": false, "on-click": "" },
+    "custom/progress": { "exec": "$HOME/.config/waybar/progress.sh", "return-type": "json", "restart-interval": 5, "tooltip": false },
+    "mpris#previous": { "format": "󰒮", "format-stopped": "", "tooltip": false, "on-click": "playerctl -p playerctld previous" },
+    "mpris#toggle": {
+        "format": "{status_icon}",
+        "format-stopped": "",
+        "status-icons": { "playing": "󰏤", "paused": "󰐊" },
+        "tooltip": false
+    },
+    "mpris#next": { "format": "󰒭", "format-stopped": "", "tooltip": false, "on-click": "playerctl -p playerctld next" }
+},
+{
+    // The island with the workspaces. Clicks go through it to the player.
+    "name": "island",
+    "layer": "top",
+    "height": 24,
+    "exclusive": false,
+    "passthrough": true,
+    "margin-top": -24,
+    "modules-center": ["hyprland/workspaces"],
+
+    "hyprland/workspaces": { "format": "", "sort-by-number": true }
+}]

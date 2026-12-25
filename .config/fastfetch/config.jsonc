@@ -1,0 +1,18 @@
+{
+    "logo": { "source": "arch_small", "padding": { "right": 2 } },
+    "modules": [
+        "title",
+        "separator",
+        "os",
+        "host",
+        "kernel",
+        "uptime",
+        "shell",
+        "de",
+        "wm",
+        "wmtheme",
+        "theme",
+        "icons",
+        "font"
+    ]
+}

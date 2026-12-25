@@ -1,0 +1,30 @@
+{
+    // Popup for the volume and brightness keys, a second waybar that osd.sh shows and hides.
+    "name": "osd",
+    "layer": "overlay",
+    "position": "bottom",
+    "exclusive": false,
+    "passthrough": true,
+    "width": 220,
+    "height": 44,
+    "margin-bottom": 60,
+    "start_hidden": true,
+    "on-sigusr1": "show",
+    "on-sigusr2": "hide",
+    // stays in front while hidden, so that style.css can fade it out
+    "modes": {
+        "invisible": { "layer": "overlay", "exclusive": false, "passthrough": true, "visible": true }
+    },
+
+    "modules-left": ["custom/icon", "custom/level"],
+
+    "custom/icon": {
+        "exec": "sed -n 1p $XDG_RUNTIME_DIR/osd",
+        "interval": "once", "signal": 8, "tooltip": false
+    },
+    "custom/level": {
+        "exec": "sed -n 2p $XDG_RUNTIME_DIR/osd",
+        "return-type": "json",
+        "interval": "once", "signal": 8, "tooltip": false
+    }
+}
