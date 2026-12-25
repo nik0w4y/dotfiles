@@ -5,7 +5,7 @@
 # Swiping down outside of the overview folds the island out, swiping up folds it in first.
 # Arrows, H and L, scrolling or 3 fingers sideways move. J and K go down and up on the wall, else back and forth.
 # A number brings that workspace to the front.
-# Going over the edge of the wall adds a pane for a new workspace there, a number that is not there adds one at the end.
+# Going over the edge of the wall or the end of the slabs adds a pane for a new workspace there, a number that is not there adds one at the end.
 # D closes all windows of the selected workspace.
 # W, SUPER, SUPER + W, Space, Enter or a click opens, Esc goes back.
 # After moving with SUPER held down, letting go of it opens too.
@@ -621,7 +621,7 @@ class Overview:
         # water: how far every card is out of it, the ripples, the hook and the card on it
         self.haul = {self.home: (1.0, 0.0)}
         self.gone = None        # the card that is being deleted
-        self.fresh = None       # wall: how much of the pane for a new workspace is there, if it stays, and its place
+        self.fresh = None       # wall and slabs: how much of the pane for a new workspace is there, if it stays, and its place
         self.rise = {}          # wall: how far every card has come forward, and its speed
         self.expected = None    # the workspace that Hyprland goes to because of that
         self.ripples = [[0.8, 0.5, 0.0, 1.2]]  # opening lands on the water
@@ -789,7 +789,7 @@ class Overview:
         return True
 
     def go(self, i, front=False):
-        """Wall: selects a card, or the pane for a new workspace (None) at the end or the front. That one disappears when it is left."""
+        """Wall and slabs: selects a card, or the pane for a new workspace (None) at the end or the front. That one disappears when it is left."""
         if self.closing or self.gone:
             return
         if i is None:
@@ -802,11 +802,14 @@ class Overview:
                 self.fresh = [0.0, True, i]
                 if front:
                     self.home += 1
+                    self.pos += 1
                     self.rise = {k + 1: v for k, v in self.rise.items()}
             i = self.fresh[2]
         if self.fresh:
             self.fresh[1] = i == self.fresh[2]
-        self.target, self.pos, self.speed = i, float(i), 0.0
+        self.target = i
+        if self.style == "wall":
+            self.pos, self.speed = float(i), 0.0
 
     def beside(self):
         """The card next to the pane for a new workspace."""
@@ -816,13 +819,15 @@ class Overview:
         """Takes the pane for a new workspace away at once."""
         if self.fresh:
             i, self.target = self.fresh[2], self.target % len(self.cards)
+            jump = self.style == "wall" or self.target == i
             if self.target == i:
                 self.target = self.beside()
             self.cards.pop(i)
             self.home -= self.home > i
             self.target -= self.target > i
             self.rise = {k - (k > i): v for k, v in self.rise.items() if k != i}
-            self.pos, self.fresh = float(self.target), None
+            self.pos = float(self.target) if jump else min(self.pos - (i == 0), len(self.cards) - 1.0)
+            self.fresh = None
 
     def grow(self, step):
         """The pane for a new workspace comes or goes. True while it moves."""
@@ -852,7 +857,7 @@ class Overview:
     def select(self, number):
         """Brings the workspace with this number to the front without opening it."""
         card = next((i for i, c in enumerate(self.cards) if c["id"] == number), None)
-        if self.style == "wall":
+        if self.style != "water":
             self.go(card)
         elif card is not None and not self.closing and not self.gone:
             self.target = self.nearest(card)
@@ -872,8 +877,10 @@ class Overview:
         self.gone = {"card": i, "time": 0.0, "gap": 0.0, "back": False, "asked": 0.0, "left": None, "open": False}
         if i == self.home:
             # Hyprland keeps the workspace in use, so go to the next one on this screen first
-            other = next((k for k in ((i + step) % n for step in range(1, n))
-                          if self.cards[k]["monitor"]["id"] == card["monitor"]["id"]), None)
+            others = [(i + step) % n for step in range(1, n)]
+            if self.style == "slabs":  # the one that is in front afterwards
+                others = [*range(i + 1, n), *reversed(range(i))]
+            other = next((k for k in others if self.cards[k]["monitor"]["id"] == card["monitor"]["id"]), None)
             if other is not None:
                 self.home, self.expected = other, self.cards[other]["id"]
                 request("dispatch hl.dsp.focus({ workspace = %d })" % self.expected)
@@ -997,7 +1004,7 @@ class Overview:
             return
         self.cards.pop(i)
         self.home -= self.home > i
-        self.target = i % len(self.cards)
+        self.target = min(i, len(self.cards) - 1) if self.style == "slabs" else i % len(self.cards)
         self.pos, self.speed, self.gone = float(self.target), 0.0, None
         self.haul = {k - (k > i): v for k, v in self.haul.items() if k != i}
         self.rise = {k - (k > i): v for k, v in self.rise.items() if k != i}
@@ -1008,6 +1015,9 @@ class Overview:
             self.close(self.target)
 
     def next_style(self):
+        self.drop()
+        self.target %= len(self.cards)  # the slabs do not repeat
+        self.pos, self.speed = float(self.target), 0.0
         self.style = STYLES[(STYLES.index(self.style) + 1) % len(STYLES)]
         try:
             os.makedirs(os.path.dirname(STYLE_FILE), exist_ok=True)
@@ -1073,14 +1083,16 @@ class Overview:
         return True
 
     def move(self, step):
-        if self.style == "wall":
+        if self.style != "water":
             to = self.target % len(self.cards) + step
             self.go(to if 0 <= to < len(self.cards) else None, front=to < 0)
         elif not self.closing and not self.gone and len(self.cards) > 1:
-            self.target += step  # counts on without an end, the stack repeats
+            self.target += step  # counts on without an end
 
     def nearest(self, index):
-        """The shortest way through the stack to a card."""
+        """The shortest way to a card. The slabs have a first and a last one, there it is always the same."""
+        if self.style == "slabs":
+            return index
         count = len(self.cards)
         return index + count * round((self.pos - index) / count)
 
@@ -1117,7 +1129,7 @@ class Overview:
         if not self.visible:
             return False
         now = clock.get_frame_time() / 1e6
-        if not self.quads:  # nothing drawn yet
+        if self.last is None and not self.quads:  # nothing drawn yet
             self.area.queue_render()
             return True
         if self.start is None:
@@ -1338,7 +1350,7 @@ class Overview:
         self.wall_aspect = width / height
 
     def order(self):
-        """The visible cards from the back to the front. They count on without an end."""
+        """The visible cards from the back to the front. Except for the slabs they count on without an end."""
         n = len(self.cards)
         if n == 1:
             return [self.home]
@@ -1349,7 +1361,9 @@ class Overview:
             return sorted((self.nearest(i) for i in range(n)), key=lambda i: (i % n == top % n, self.rise.get(i % n, (0, 0))[0]))
         if self.style == "slabs":
             first = math.floor(self.pos)
-            return list(range(first + min(AHEAD, n), first - 1, -1))
+            if self.gone and self.gone["card"] == n - 1:
+                first -= 1  # nothing behind it, so the one before comes back
+            return list(range(min(first + AHEAD, n - 1), max(first, 0) - 1, -1))
         return sorted((self.nearest(i) for i in range(n)), key=lambda i: self.out(i % n))
 
     def place(self, index):
@@ -1359,7 +1373,9 @@ class Overview:
         if self.gone and index % len(self.cards) != self.gone["card"]:
             gap = self.gone["gap"] * self.gone["gap"] * (3 - 2 * self.gone["gap"])
             if d > 0:
-                d -= gap
+                d = max(0.0, d - gap)
+            elif self.gone["card"] == len(self.cards) - 1:  # the last slab: the one before comes back
+                d = min(0.0, d + gap)
         n = len(self.cards) - gap
         if self.style == "water":
             i, t = index % len(self.cards), self.water
@@ -1416,19 +1432,21 @@ class Overview:
                 z -= 0.8 * (1 - much)
                 fade = mix(1, max(0.0001, much), o)
             return x, y, z * o, turn, mix(1, mix(0.80, 1, min(1.0, max(0.0, rise))), o), fade
+        there = 1.0
+        if self.fresh and index == self.fresh[2]:
+            there = mix(1, max(0.0001, self.fresh[0] ** 2 * (3 - 2 * self.fresh[0])), self.open)
         yaw, pitch = (math.radians(v) * self.open for v in TURN)
-        x, y = -0.13 * self.open, -0.12 * self.open  # the stack as a whole is in the middle
+        x, y = -0.053 * self.open, 0.004 * self.open  # the front slab is in the middle, turned as it is
         if d < 0:  # swings open like a door and past the camera
             swing = d * d * (3 + 2 * d)
             return ((x - 0.75 * swing) * self.screen, y - 0.15 * swing, 0.7 * swing, rotation(pitch, yaw - 1.1 * swing, 0.12 * swing), 1.0,
-                    min(1.0, max(0.0, (0.75 + d) / 0.45)))
+                    there * min(1.0, max(0.0, (0.75 + d) / 0.45)))
         if self.gone and self.gone["card"] == index % len(self.cards):  # up and out of the picture
             t = min(1.0, self.gone["time"] / AWAY)
             return (x * self.screen, y + 1.75 * t * t * (1.6 - 0.6 * t), 0.0, rotation(pitch, yaw, 0), 1.0, min(1.0, (1 - t) * 3.5) or 0.0001)
         apart = mix(1.8, 1, self.open)
         light = mix(0.35, 1, math.exp(-0.45 * d))
-        # every card is there only once: it joins the end when it is gone at the front
-        fade = min(1.0, max(0.0, min((AHEAD - d) / 3, (n - d - 0.75) / 0.25)))
+        fade = there * min(1.0, max(0.0, (AHEAD - d) / 3))
         return ((x + STACK[0] * d * apart) * self.screen, y + STACK[1] * d * apart, STACK[2] * d * apart,
                 rotation(pitch, yaw, 0), light, fade)
 
@@ -1598,7 +1616,7 @@ class Overview:
             front = max(0.0, 1 - 1.3 * abs(index - self.pos))
             front = front * front * (3 - 2 * front) * self.open ** 3
             if self.fresh and index % count == self.fresh[2]:  # it vanishes on the way to the whole screen
-                up = max(0.0, self.rise.get(index % count, (0.0, 0.0))[0])
+                up = max(0.0, self.rise.get(index % count, (0.0, 0.0))[0]) if wall else front
                 gl.glUniform1f(u["fade"], fade * min(1.0, max(0.0, 2 * self.open - 0.6)))
                 self.quad(11, (0, 0, 0.32, 0.32), z=LIFT + 0.12 * up * self.open, light=0.55 + 0.45 * min(1.0, up))
                 gl.glUniform1f(u["fade"], fade)

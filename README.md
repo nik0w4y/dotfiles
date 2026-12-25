@@ -12,13 +12,15 @@ My Arch Linux setup with Hyprland, on a Dell XPS 15 9530.
 
 ![Wall](screenshots/wall.webp)
 
-**Slabs**: a stack, one behind the other.
+**Slabs**: a stack, one behind the other, with the selected one in the middle of the screen.
 
 ![Slabs](screenshots/slabs.webp)
 
 **Water**: the workspaces lie in a pond and a fishing hook pulls out the selected one.
 
 ![Water](screenshots/water.webp)
+
+On the wall and in the slabs, going past the first or last workspace shows a pane with a plus. Opening it makes a new workspace there.
 
 `D` closes all windows of the selected workspace. In the water, a fish takes care of that.
 
