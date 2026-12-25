@@ -600,7 +600,7 @@ class Overview:
             width, height = m["width"] / m["scale"], m["height"] / m["scale"]
             if m["transform"] % 2:
                 width, height = height, width
-            windows = [c for c in clients if c["workspace"]["id"] == ws["id"]]
+            windows = [c for c in clients if c["workspace"].get("id") == ws["id"]]
             # what lies on top is drawn last
             windows.sort(key=lambda c: (c["fullscreen"] > 0, c["floating"], -c["focusHistoryID"]))
             self.cards.append({"id": ws["id"], "name": ws["name"], "monitor": m, "windows": windows,
@@ -868,7 +868,7 @@ class Overview:
         card = self.cards[i]
         if self.style == "water" and self.hooked != i:
             return  # not on the hook yet
-        windows = [c for c in hypr("clients") if c["workspace"]["id"] == card["id"]]
+        windows = [c for c in hypr("clients") if c["workspace"].get("id") == card["id"]]
         self.gone = {"card": i, "time": 0.0, "gap": 0.0, "back": False, "asked": 0.0, "left": None, "open": False}
         if i == self.home:
             # Hyprland keeps the workspace in use, so go to the next one on this screen first
@@ -978,7 +978,7 @@ class Overview:
         if not card.get("dead"):
             if gone["time"] > length + 0.25 and gone["time"] - gone["asked"] > 0.25:
                 gone["asked"] = gone["time"]
-                open_ones = [c for c in hypr("clients") if c["workspace"]["id"] == card["id"] and c["mapped"] and not c["hidden"]]
+                open_ones = [c for c in hypr("clients") if c["workspace"].get("id") == card["id"] and c["mapped"] and not c["hidden"]]
                 # still in use on a screen and empty, or something wants to stay open
                 if not card.get("dead") and (not open_ones or gone["time"] > max(length + 0.3, 1.5)):
                     card["windows"] = sorted(open_ones, key=lambda c: (c["fullscreen"] > 0, c["floating"], -c["focusHistoryID"]))

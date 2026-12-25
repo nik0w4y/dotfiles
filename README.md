@@ -35,7 +35,7 @@ The black island in the bar shows the workspaces as dots. It grows for a moment 
 | | |
 | --- | --- |
 | ![Neovim and a terminal](screenshots/windows.webp) | ![Launcher](screenshots/launcher.webp) |
-| ![Lock screen](screenshots/lock.webp) | |
+| ![Lock screen](screenshots/lock.webp) | ![Volume popup](screenshots/volume.webp) |
 
 ## What's in here
 
