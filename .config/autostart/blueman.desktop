@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Blueman Applet
-Icon=blueman
-Exec=sh -c "exec ~/.config/waybar/bluetooth-menu.py"
-Terminal=false

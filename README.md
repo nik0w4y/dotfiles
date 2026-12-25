@@ -42,7 +42,7 @@ The black island in the bar shows the workspaces as dots. It grows for a moment 
 | Path | What it is |
 | --- | --- |
 | `.config/hypr` | Hyprland (Lua config), hyprlock, hyprpaper, workspace overview, screenshots |
-| `.config/waybar` | Bar, island with media player, volume and brightness popup, Bluetooth menu |
+| `.config/waybar` | Bar, island with media player, popups for Bluetooth, sound and brightness, power menu |
 | `.config/wofi` | App launcher |
 | `.config/kitty` | Terminal |
 | `.config/nvim` | Neovim with LSP, debugger and a colorscheme that uses the terminal's 16 colors |
@@ -66,6 +66,7 @@ The black island in the bar shows the workspaces as dots. It grows for a moment 
 | `SUPER + W` | Workspace overview |
 | `SUPER + E` | Media player |
 | `SUPER + M` | Lock screen |
+| Power button | Standby, restart or shut down |
 | `Print` | Screenshot of an area or window |
 | `SHIFT + Print` | Screenshot of the whole screen |
 
@@ -102,6 +103,7 @@ Neovim downloads its plugins on the first start. Language servers are not instal
 - **Scale**: the monitor scale in `.config/hypr/hyprland.lua` is 1.33.
 - **Battery and backlight**: `BAT0` and `AC` in `.config/waybar/config.jsonc`, `BAT0` in `.config/hypr/hyprlock.conf`, `intel_backlight` in `.config/waybar/osd/osd.sh`.
 - **Lock screen**: Hyprland locks right after it starts, because my login manager logs in without a password. Remove the `hyprlock` line under AUTOSTART in `hyprland.lua` if you don't want that.
+- **Power button**: by default the system shuts down as soon as it is pressed. For the menu, set `HandlePowerKey=ignore` in `/etc/systemd/logind.conf` and restart.
 - **Language**: some texts in the bar, launcher and lock screen are in German.
 
 ## Credits

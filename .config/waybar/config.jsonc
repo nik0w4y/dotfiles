@@ -7,7 +7,7 @@
     "reload_style_on_change": true,
 
     "modules-left": ["hyprland/window"],
-    "modules-right": ["tray", "backlight", "pulseaudio", "battery", "clock"],
+    "modules-right": ["tray", "bluetooth", "backlight", "pulseaudio", "battery", "clock"],
 
     "hyprland/window": {
         "format": "{class}",
@@ -27,6 +27,7 @@
         "format-icons": ["<span alpha='50%'></span>", "<span alpha='75%'></span>", ""],
         "tooltip-format": "Helligkeit: {percent_exp} %",
         "smooth-scrolling-threshold": 1,
+        "on-click": "busctl --user call local.Popups /Popups local.Popups Open s brightness",
         "on-scroll-up": "brightnessctl -e4 set 5%+",
         "on-scroll-down": "brightnessctl -e4 -n960 set 5%-"
     },
@@ -37,7 +38,8 @@
         "format-icons": { "default": ["", "", ""] },
         "tooltip-format": "{desc}\n{volume} %",
         "scroll-step": 2,
-        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+        "on-click": "busctl --user call local.Popups /Popups local.Popups Open s sound",
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
     },
 
     "bluetooth": {
@@ -50,13 +52,7 @@
         "tooltip-format-disabled": "Bluetooth: Aus",
         "tooltip-format-connected": "{device_enumerate}",
         "tooltip-format-enumerate-connected": "{device_alias}",
-        "menu": "on-click",
-        "menu-file": "$HOME/.config/waybar/menus/bluetooth.xml",
-        "menu-actions": {
-            "on": "bluetoothctl power on",
-            "off": "bluetoothctl power off",
-            "devices": "kitty bluetoothctl"
-        }
+        "on-click": "busctl --user call local.Popups /Popups local.Popups Open s bluetooth"
     },
 
     "battery": {

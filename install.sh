@@ -15,7 +15,7 @@ packages=(
     grim slurp wl-clipboard playerctl brightnessctl
     pipewire pipewire-pulse wireplumber
     # tray
-    networkmanager network-manager-applet bluez blueman
+    networkmanager network-manager-applet bluez libpulse
     # fonts
     adwaita-fonts ttf-nerd-fonts-symbols
     # neovim, the last three are for its search and syntax highlighting

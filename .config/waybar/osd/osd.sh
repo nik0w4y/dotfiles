@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shows the popup for the volume or the brightness: osd.sh volume|brightness
+# Shows the popup for the volume, the brightness or the keyboard light: osd.sh volume|brightness|keyboard
 # "osd.sh start" only starts it in the background, hidden.
 dir=$(realpath "${0%/*}")
 state=$XDG_RUNTIME_DIR/osd
@@ -28,6 +28,10 @@ case $1 in
         level=$(LC_ALL=C awk '{ v[NR] = $1 } END { printf "%d", (v[1] / v[2]) ^ 0.25 * 100 + 0.5 }' \
             /sys/class/backlight/intel_backlight/{brightness,max_brightness})
         icon=$'\uf522' ;;
+    keyboard)
+        light=(/sys/class/leds/*kbd_backlight)
+        level=$(($(< "$light/brightness") * 100 / $(< "$light/max_brightness")))
+        icon=$'\uf11c' ;;
     *) start; exit ;;
 esac
 

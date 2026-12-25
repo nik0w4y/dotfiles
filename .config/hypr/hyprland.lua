@@ -30,7 +30,7 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("hyprpaper")
   hl.exec_cmd("until ~/.config/hypr/overview.py; do sleep 1; done")
   hl.exec_cmd("nm-applet")
-  hl.exec_cmd("blueman-applet")
+  hl.exec_cmd("until ~/.config/waybar/popups.py; do sleep 1; done")
 end)
 
 
@@ -274,6 +274,9 @@ end)
 
 -- Lock the screen
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
+
+-- Power button: menu with standby, restart and shut down
+hl.bind("XF86PowerOff", hl.dsp.exec_cmd("busctl --user call local.Popups /Popups local.Popups Open s power"))
 
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
