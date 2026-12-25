@@ -21,7 +21,7 @@ WIDTH = 250
 TOP = 28        # just below the bar
 EDGE = 8        # distance to the edge of the screen
 NEARBY = 8      # how many new Bluetooth devices are shown at most
-KEYBOARD = next(iter(glob.glob("/sys/class/leds/*kbd_backlight")), None)
+KEYBOARD = None  # its driver can load after this script starts, keyboard_light() waits for it
 SCREEN = next(iter(glob.glob("/sys/class/backlight/*")), None)
 
 STYLE = b"""
@@ -621,11 +621,15 @@ class Popup:
         return True
 
 
-def keyboard_light():
+def keyboard_light(tries=60):
     """The kernel tells when the key for it was pressed, the keyboard itself changes the light."""
+    global KEYBOARD
+    KEYBOARD = next(iter(glob.glob("/sys/class/leds/*kbd_backlight")), None)
     try:
         file = os.open(KEYBOARD + "/brightness_hw_changed", os.O_RDONLY)
     except (OSError, TypeError):
+        if tries:  # not there yet, look again in a second
+            GLib.timeout_add_seconds(1, lambda: keyboard_light(tries - 1))
         return
 
     def read():
