@@ -29,11 +29,13 @@ import subprocess
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 
+import cairo
 import gi
 gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango, PangoCairo
 
 sys.dont_write_bytecode = True
 import island
@@ -57,6 +59,8 @@ TURN = -36, -17     # how the slabs are turned: sideways and backwards, in degre
 STACK = 0.36, 0.27, -0.75   # from one slab to the next: in screen widths and twice in card heights
 FLOAT = 0.13, 0.10  # how far the first window of the front slab floats above it, and every further one
 THICK = 0.035       # of a slab
+NUMBER = 0.045      # size of the number below a slab, in card heights
+NUMBER_THICK = 0.015  # how deep it is
 LOOK = 9            # how far the view follows the mouse, in degrees
 LIFT = 0.02         # how far the windows float above the other slabs
 OPEN, CLOSE = 0.8, 0.42  # seconds
@@ -166,7 +170,7 @@ uniform sampler2D image, wallpaper;
 uniform vec4 rect;
 uniform vec2 crop, card;    // visible part of the wallpaper, size of the card
 uniform float radius, light, soft, fade, shade;
-uniform int mode;           // 0 wallpaper, 1 window, 2 shadow, 3 bottom of the pond, 4 surface of the water, 5 fishing line, 7 fish, 8 explosion, 9 a finished picture, 10 blurred wallpaper, 11 plus
+uniform int mode;           // 0 wallpaper, 1 window, 2 shadow, 3 bottom of the pond, 4 surface of the water, 5 fishing line, 7 fish, 8 explosion, 9 a finished picture, 10 blurred wallpaper, 11 plus, 12 number
 uniform float time, wet;    // wet: 1 = below the surface
 uniform float size;         // height of the screen in pixels
 uniform vec4 ripples[10];   // where, age, strength
@@ -461,6 +465,11 @@ void main() {
         color = vec4(vec3(in_), max(in_, dark)) * light * fade;
         return;
     }
+    if (mode == 12) {
+        float in_ = texture(image, vec2(0.5) + vec2(pos.x, -pos.y) / rect.zw).a;
+        color = vec4(vec3(light), 1.0) * in_ * fade;
+        return;
+    }
     vec2 q = abs(pos) - rect.zw * 0.5 + radius;
     float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
     if (mode == 2) {
@@ -517,6 +526,24 @@ def texture(width, height, channels, pixels, align=1):
     return t
 
 
+def written(words):
+    """A picture of the words in white and its size, 1 = the size of the font."""
+    font = Pango.FontDescription("Adwaita Sans")
+    font.set_absolute_size(96 * Pango.SCALE)
+    font.set_weight(Pango.Weight.MEDIUM)
+    layout = PangoCairo.create_layout(cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1)))
+    layout.set_font_description(font)
+    layout.set_text(words, -1)
+    width, height = (n + 16 for n in layout.get_pixel_size())  # with an empty edge
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
+    cr = cairo.Context(surface)
+    cr.set_source_rgb(1, 1, 1)
+    cr.move_to(8, 8)
+    PangoCairo.show_layout(cr, layout)
+    surface.flush()
+    return texture(width, height, 4, bytes(surface.get_data())), width / 96, height / 96
+
+
 def mix(a, b, t):
     return a + (b - a) * t
 
@@ -543,6 +570,7 @@ class Overview:
         self.again = False      # open again as soon as it is closed
         self.quads = []
         self.textures = {}
+        self.numbers = {}       # pictures of them
         self.wall = self.wall_file = None
         self.pool = ThreadPoolExecutor(8)
 
@@ -1632,6 +1660,16 @@ class Overview:
                 radius = 0 if c["fullscreen"] else self.rounding / card["h"]
                 self.quad(2, (cx, cy - 0.3 * lift, w, h), z=lift * 0.05, light=0.5, soft=0.025 + lift * 0.35)
                 self.quad(1, (cx, cy, w, h), z=lift, radius=radius, light=light, image=self.textures[c["address"]])
+            if self.style == "slabs" and self.open and card["id"] is not None:  # its number, below the right corner, where no other slab or window covers it
+                name = str(card["id"]) if card["id"] > 0 else card["name"]
+                if name not in self.numbers:
+                    self.numbers[name] = written(name)
+                image, w, h = self.numbers[name]
+                w, h = w * NUMBER, h * NUMBER
+                gl.glUniform1f(u["fade"], fade * self.open ** 3)
+                for n in range(12, -1, -1):  # its sides layer by layer from the back, like the slab
+                    self.quad(12, ((aspect - w) / 2 - 0.01, -0.515 - h / 2, w, h), z=-NUMBER_THICK * self.open * n / 12,
+                              light=light * (0.3 if n else 1), image=image)
         if water:
             if not surface:
                 self.fullscreen(4, matrix, self.shown)
