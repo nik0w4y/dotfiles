@@ -7,6 +7,7 @@ import os
 import signal
 import subprocess
 import sys
+from urllib.parse import urlsplit
 
 import cairo
 import gi
@@ -46,7 +47,7 @@ class NextSong:
     def follow(self):
         self.playerctl = subprocess.Popen(
             ["playerctl", "-p", "playerctld", "metadata", "--follow", "--format",
-             "{{status}}\t{{title}}\t{{artist}}\t{{mpris:artUrl}}"],
+             "{{status}}\t{{title}}\t{{artist}}\t{{mpris:artUrl}}\t{{xesam:url}}"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             preexec_fn=lambda: ctypes.CDLL(None).prctl(1, signal.SIGTERM))  # ends together with this process
         self.pending = b""
@@ -75,15 +76,16 @@ class NextSong:
             return None
 
     def update(self, player, fields):
-        if len(fields) != 4 or not fields[1]:
+        if len(fields) != 5 or not fields[1]:
             return
-        status, title, artist, art = fields
+        status, title, artist, art, url = fields
         before, song = self.songs.get(player), (title, artist)
-        self.art = art  # often comes a bit after the title
+        self.art, self.url = art, url  # often come a bit after the title
         if status == "Playing":
             self.songs[player] = song
             if before and before != song:
                 self.title, self.artist = song
+                self.source = player
                 if self.waiting:
                     GLib.source_remove(self.waiting)
                 self.tries = 0
@@ -106,12 +108,36 @@ class NextSong:
 
     # -- showing it --
 
+    def in_view(self, workspace):
+        """Whether the window that plays is on this workspace. If that is not clear, it is not."""
+        try:
+            pid = self.bus.call_sync(
+                "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetConnectionUnixProcessID",
+                GLib.Variant("(s)", (self.source,)),
+                None, Gio.DBusCallFlags.NONE, 500, None).unpack()[0]
+            clients = self.hypr("clients")
+            windows = []
+            while pid > 1 and not windows:  # a player in a terminal belongs to the terminal's window
+                windows = [c for c in clients if c["pid"] == pid]
+                with open("/proc/%d/stat" % pid) as stat:
+                    pid = int(stat.read().rpartition(")")[2].split()[1])
+        except (GLib.Error, OSError, TypeError):
+            return False
+        # a browser has one process for all its windows, the title tells which one it is
+        # on a start page with previews it only has the name of the site
+        site = ((urlsplit(self.url).hostname or "").split(".")[-2:-1] or [""])[0]
+        windows = ([c for c in windows if self.title in c["title"]]
+                   or [c for c in windows if site and site in c["title"].lower()] or windows)
+        return bool(windows) and all(c["workspace"]["id"] == workspace for c in windows)
+
     def show(self):
         monitor = next(m for m in self.hypr("monitors") if m["focused"])
         workspace = next(w for w in self.hypr("workspaces") if w["id"] == monitor["activeWorkspace"]["id"])
         player = [l for level in self.hypr("layers")[monitor["name"]]["levels"].values() for l in level
                   if l["namespace"] == "player"]
         if workspace.get("hasfullscreen") or not self.allowed() or not player or player[0]["h"] > CLOSED[1] + 4:
+            return
+        if self.in_view(workspace["id"]):
             return
         self.end = None
         if self.shown:
